@@ -1,8 +1,10 @@
-import React, { useRef } from 'react';
+
+import React, { useRef, useState } from 'react';
 import { UserPhoto, WardrobeItem, Gender } from '../types';
-import { Camera, Plus, Trash2, User, X, Shirt, CheckCircle2 } from 'lucide-react';
+import { Camera, Plus, Trash2, User, X, Shirt, CheckCircle2, Activity, Download } from 'lucide-react';
 import { Button } from './ui/Button';
 import { processImage } from '../services/imageUtils';
+import { testApiConnection } from '../services/geminiService';
 
 interface AccountProps {
   userPhotos: UserPhoto[];
@@ -26,6 +28,8 @@ export const Account: React.FC<AccountProps> = ({
   onClose 
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [testResult, setTestResult] = useState<{ success: boolean; message: string } | null>(null);
+  const [isTesting, setIsTesting] = useState(false);
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -50,8 +54,25 @@ export const Account: React.FC<AccountProps> = ({
     }
   };
 
+  const runDiagnostics = async () => {
+    setIsTesting(true);
+    setTestResult(null);
+    const result = await testApiConnection();
+    setTestResult(result);
+    setIsTesting(false);
+  };
+
+  const handleDownloadItem = (item: WardrobeItem) => {
+    const link = document.createElement('a');
+    link.href = item.image;
+    link.download = `aynna-${item.type}-${item.id}.png`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
   return (
-    <div className="w-full max-w-5xl mx-auto animate-in fade-in duration-500 relative">
+    <div className="w-full max-w-5xl mx-auto animate-in fade-in duration-500 relative pb-10">
       <button 
         onClick={onClose}
         className="absolute top-0 right-0 p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-full transition-colors"
@@ -94,6 +115,31 @@ export const Account: React.FC<AccountProps> = ({
                     ))}
                  </div>
               </div>
+           </div>
+
+           {/* System Diagnostics */}
+           <div className="bg-slate-800/50 border border-slate-700 rounded-2xl p-6">
+              <h2 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
+                <Activity size={18} className="text-red-400" />
+                System Diagnostics
+              </h2>
+              <p className="text-xs text-slate-400 mb-4">
+                If image generation is failing, verify your API connection here.
+              </p>
+              <Button 
+                variant="danger" 
+                size="sm" 
+                onClick={runDiagnostics} 
+                isLoading={isTesting}
+                className="w-full"
+              >
+                Test API Connection
+              </Button>
+              {testResult && (
+                <div className={`mt-3 text-xs p-2 rounded border ${testResult.success ? 'bg-green-500/10 border-green-500/20 text-green-300' : 'bg-red-500/10 border-red-500/20 text-red-300'}`}>
+                   {testResult.message}
+                </div>
+              )}
            </div>
         </div>
 
@@ -158,25 +204,31 @@ export const Account: React.FC<AccountProps> = ({
         </div>
 
         <div className="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-8 gap-4">
-          {wardrobe.length === 0 ? (
-            <div className="col-span-full py-8 text-center text-slate-500 border border-dashed border-slate-700 rounded-lg">
-              No items in your wardrobe yet. Add items in the "My Wardrobe" tab.
-            </div>
-          ) : (
-            wardrobe.map((item) => (
-              <div key={item.id} className="relative group aspect-square rounded-lg bg-slate-900 overflow-hidden border border-slate-700">
-                <img src={item.image} alt="Cloth" className="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-opacity" />
-                <div className="absolute top-1 right-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                   <button 
-                      onClick={() => onRemoveWardrobeItem(item.id)}
-                      className="p-1 bg-red-500/80 text-white rounded-full hover:bg-red-500"
-                      title="Delete from Account"
-                   >
-                     <Trash2 size={10} />
-                   </button>
-                </div>
+          {wardrobe.map((item) => (
+            <div key={item.id} className="group relative aspect-square rounded-lg bg-slate-900 overflow-hidden border border-slate-700 hover:border-indigo-500 transition-colors">
+              <img src={item.image} alt="Wardrobe Item" className="w-full h-full object-cover" />
+              <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex gap-2 items-center justify-center">
+                 <button 
+                   onClick={() => handleDownloadItem(item)}
+                   className="p-1.5 bg-indigo-600 text-white rounded-full hover:bg-indigo-500"
+                   title="Download"
+                 >
+                   <Download size={14} />
+                 </button>
+                 <button 
+                   onClick={() => onRemoveWardrobeItem(item.id)}
+                   className="p-1.5 bg-red-500 text-white rounded-full hover:bg-red-600"
+                   title="Delete"
+                 >
+                   <Trash2 size={14} />
+                 </button>
               </div>
-            ))
+            </div>
+          ))}
+          {wardrobe.length === 0 && (
+            <div className="col-span-full py-8 text-center text-slate-500 text-sm italic">
+              No clothes added to wardrobe yet.
+            </div>
           )}
         </div>
       </div>
