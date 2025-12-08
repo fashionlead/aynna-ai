@@ -4,7 +4,7 @@ import { UserPhoto, WardrobeItem, Gender } from '../types';
 import { Camera, Plus, Trash2, User, X, Shirt, CheckCircle2, Activity, Download } from 'lucide-react';
 import { Button } from './ui/Button';
 import { processImage } from '../services/imageUtils';
-import { testApiConnection } from '../services/geminiService';
+import { testApiConnection, testImageModelConnection } from '../services/geminiService';
 
 interface AccountProps {
   userPhotos: UserPhoto[];
@@ -28,7 +28,8 @@ export const Account: React.FC<AccountProps> = ({
   onClose 
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [testResult, setTestResult] = useState<{ success: boolean; message: string } | null>(null);
+  const [textTestResult, setTextTestResult] = useState<{ success: boolean; message: string } | null>(null);
+  const [imageTestResult, setImageTestResult] = useState<{ success: boolean; message: string } | null>(null);
   const [isTesting, setIsTesting] = useState(false);
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -54,11 +55,19 @@ export const Account: React.FC<AccountProps> = ({
     }
   };
 
-  const runDiagnostics = async () => {
+  const runTextDiagnostics = async () => {
     setIsTesting(true);
-    setTestResult(null);
+    setTextTestResult({ success: false, message: "Testing..." });
     const result = await testApiConnection();
-    setTestResult(result);
+    setTextTestResult(result);
+    setIsTesting(false);
+  };
+
+  const runImageDiagnostics = async () => {
+    setIsTesting(true);
+    setImageTestResult({ success: false, message: "Testing..." });
+    const result = await testImageModelConnection();
+    setImageTestResult(result);
     setIsTesting(false);
   };
 
@@ -124,22 +133,44 @@ export const Account: React.FC<AccountProps> = ({
                 System Diagnostics
               </h2>
               <p className="text-xs text-slate-400 mb-4">
-                If image generation is failing, verify your API connection here.
+                Verify your API connectivity. If images fail but text works, your API key might not have image generation permissions.
               </p>
-              <Button 
-                variant="danger" 
-                size="sm" 
-                onClick={runDiagnostics} 
-                isLoading={isTesting}
-                className="w-full"
-              >
-                Test API Connection
-              </Button>
-              {testResult && (
-                <div className={`mt-3 text-xs p-2 rounded border ${testResult.success ? 'bg-green-500/10 border-green-500/20 text-green-300' : 'bg-red-500/10 border-red-500/20 text-red-300'}`}>
-                   {testResult.message}
-                </div>
-              )}
+              
+              <div className="space-y-3">
+                  <div>
+                      <Button 
+                        variant="secondary" 
+                        size="sm" 
+                        onClick={runTextDiagnostics} 
+                        isLoading={isTesting}
+                        className="w-full mb-1"
+                      >
+                        1. Test Text Model
+                      </Button>
+                      {textTestResult && (
+                        <div className={`text-[10px] p-2 rounded border ${textTestResult.success ? 'bg-green-500/10 border-green-500/20 text-green-300' : 'bg-red-500/10 border-red-500/20 text-red-300'}`}>
+                           {textTestResult.message}
+                        </div>
+                      )}
+                  </div>
+
+                  <div>
+                      <Button 
+                        variant="danger" 
+                        size="sm" 
+                        onClick={runImageDiagnostics} 
+                        isLoading={isTesting}
+                        className="w-full mb-1"
+                      >
+                        2. Test Image Model
+                      </Button>
+                      {imageTestResult && (
+                        <div className={`text-[10px] p-2 rounded border ${imageTestResult.success ? 'bg-green-500/10 border-green-500/20 text-green-300' : 'bg-red-500/10 border-red-500/20 text-red-300'}`}>
+                           {imageTestResult.message}
+                        </div>
+                      )}
+                  </div>
+              </div>
            </div>
         </div>
 

@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect, useRef } from 'react';
 import { ShoppingBag, RefreshCw, Sparkles, ExternalLink, ArrowRight, Download, Camera, Plus, Zap, User, Shirt } from 'lucide-react';
 import { GeneratedImage, TrendItem, UserPhoto, Gender } from '../types';
@@ -202,11 +203,12 @@ export const TrendMe: React.FC<TrendMeProps> = ({
       let referenceBase64 = '';
       try {
         const response = await fetch(item.image);
+        if (!response.ok) throw new Error("Network response was not ok");
         const blob = await response.blob();
         referenceBase64 = await processImage(blob);
       } catch (fetchErr) {
         console.error("Failed to fetch trend image:", fetchErr);
-        throw new Error("Could not load the trend image. Please try another item.");
+        throw new Error("Browser blocked this image (CORS). Please visit the link, download the image, and upload it manually in Instant Try-On.");
       }
 
       // 2. Prepare Prompt
@@ -238,9 +240,9 @@ export const TrendMe: React.FC<TrendMeProps> = ({
         timestamp: Date.now()
       });
 
-    } catch (err) {
+    } catch (err: any) {
       console.error(err);
-      setError("Failed to generate try-on. The AI might be busy or the image format unsupported.");
+      setError(err.message || "Failed to generate try-on. The AI might be busy.");
     } finally {
       setIsGenerating(false);
     }
