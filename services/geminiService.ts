@@ -57,9 +57,10 @@ export const editImageWithGemini = async (
       },
     });
 
-    // Iterate through parts to find the image output
-    if (response.candidates && response.candidates[0].content.parts) {
-      for (const part of response.candidates[0].content.parts) {
+    // Iterate through parts to find the image output using safe navigation
+    const candidate = response.candidates?.[0];
+    if (candidate?.content?.parts) {
+      for (const part of candidate.content.parts) {
         if (part.inlineData) {
           const base64Response = part.inlineData.data;
           // Return valid data URI
